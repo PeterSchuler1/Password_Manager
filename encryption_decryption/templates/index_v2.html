@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Affine Cipher Comparison Demo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style_v2.css') }}">
+</head>
+<body>
+    <main class="page">
+        <section class="card hero">
+            <h1>Affine Cipher Educational Demo</h1>
+            <p class="notice">
+                This affine cipher is an educational demonstration for Chapter 7, Section 7.2.
+                It is separate from real secure password storage.
+            </p>
+            <p>Use uppercase letters <strong>A-Z only</strong> for this demo.</p>
+        </section>
+
+        <section class="grid">
+            <section class="card">
+                <h2>Try a Sample Password</h2>
+                <form method="post" novalidate>
+                    <label for="sample_password">Sample password</label>
+                    <input
+                        type="text"
+                        id="sample_password"
+                        name="sample_password"
+                        value="{{ sample_password }}"
+                        placeholder="Example: DOG"
+                        autocomplete="off"
+                    >
+
+                    <label for="selected_function">Function to demonstrate</label>
+                    <select id="selected_function" name="selected_function">
+                        <option value="bijective" {% if selected_function == "bijective" %}selected{% endif %}>
+                            Bijective function: f(x) = (5x + 8) mod 26
+                        </option>
+                        <option value="non_bijective" {% if selected_function == "non_bijective" %}selected{% endif %}>
+                            Non-bijective function: g(x) = (2x + 8) mod 26
+                        </option>
+                    </select>
+
+                    <div class="button-row">
+                        <button type="submit" name="action" value="encrypt">Encrypt</button>
+                        <button type="submit" name="action" value="decrypt" class="secondary">Decrypt</button>
+                    </div>
+                </form>
+
+                {% if error %}
+                    <div class="message error">{{ error }}</div>
+                {% endif %}
+
+                {% if result %}
+                    <div class="message success">
+                        <strong>{{ result_label }}:</strong> {{ result }}
+                    </div>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <h2>How this connects to Section 7.2</h2>
+                <p>
+                    A function is <strong>one-to-one</strong> if no two different inputs produce the same output.
+                    It is <strong>onto</strong> if every codomain element appears as an output.
+                    If both are true, the function is <strong>bijective</strong>, so an
+                    <strong>inverse function</strong> exists.
+                </p>
+                <p>
+                    The function with <strong>a = 5</strong> is bijective on A-Z, so decryption is possible.
+                    The comparison example with <strong>a = 2</strong> is not bijective, so no inverse exists on the full alphabet.
+                </p>
+            </section>
+        </section>
+
+        <section class="card">
+            <h2>Compare the Two Functions</h2>
+            <div class="comparison-grid">
+                {% for key, analysis in comparison.items() %}
+                    <article class="comparison-card {% if key == selected_function %}active{% endif %}">
+                        <h3>{{ analysis.name }}</h3>
+                        <p><strong>Formula:</strong> {{ analysis.formula_text }}</p>
+                        <p><strong>Inverse:</strong> {{ analysis.inverse_formula_text }}</p>
+
+                        <ul class="property-list">
+                            <li><strong>One-to-one:</strong> {{ "Yes" if analysis.one_to_one else "No" }}</li>
+                            <li><strong>Onto:</strong> {{ "Yes" if analysis.onto else "No" }}</li>
+                            <li><strong>Bijective:</strong> {{ "Yes" if analysis.bijective else "No" }}</li>
+                            <li><strong>Invertible:</strong> {{ "Yes" if analysis.invertible else "No" }}</li>
+                        </ul>
+
+                        <div class="detail-box">
+                            <h4>Duplicate outputs</h4>
+                            {% if analysis.duplicates %}
+                                <ul class="compact-list">
+                                    {% for output, inputs in analysis.duplicates.items() %}
+                                        <li><strong>{{ output }}</strong> &larr; {{ inputs | join(", ") }}</li>
+                                    {% endfor %}
+                                </ul>
+                            {% else %}
+                                <p>None</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="detail-box">
+                            <h4>Missing codomain elements</h4>
+                            {% if analysis.missing_codomain_elements %}
+                                <p>{{ analysis.missing_codomain_elements | join(", ") }}</p>
+                            {% else %}
+                                <p>None</p>
+                            {% endif %}
+                        </div>
+
+                        <div class="detail-box explanation">
+                            <h4>Why the inverse {{ "exists" if analysis.invertible else "does not exist" }}</h4>
+                            <p>{{ analysis.inverse_explanation }}</p>
+                        </div>
+                    </article>
+                {% endfor %}
+            </div>
+        </section>
+
+        <section class="card">
+            <h2>Why no inverse exists for the non-bijective example</h2>
+            <p>
+                For <strong>g(x) = (2x + 8) mod 26</strong>, different inputs can lead to the same output.
+                For example, <strong>A</strong> and <strong>N</strong> both map to <strong>I</strong>.
+                Because one encrypted output can come from more than one original input, decryption would not be unique.
+            </p>
+            <p>
+                The function is also not onto: some codomain letters never appear as outputs.
+                Since the function is neither one-to-one nor onto, it is not bijective, so an inverse function does not exist on A-Z.
+            </p>
+        </section>
+    </main>
+</body>
+</html>
