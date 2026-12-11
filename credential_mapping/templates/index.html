@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Credential Mapping Demo</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <main class="page">
+        <header class="hero card">
+            <h1>Credential Mapping Demo</h1>
+            <p class="subtitle">A Flask interface for the discrete math model f : A &rarr; P.</p>
+            <div class="banner">
+                <strong>Educational disclaimer:</strong>
+                This is a discrete math demo for function mappings, injectivity, images, inverses, and preimages. It is <em>not</em> real password storage.
+            </div>
+        </header>
+
+        {% if message %}
+        <section class="card status success">{{ message }}</section>
+        {% endif %}
+
+        {% if error %}
+        <section class="card status error">{{ error }}</section>
+        {% endif %}
+
+        <section class="grid two-up">
+            <section class="card">
+                <h2>Add or Update Credential</h2>
+                <form method="post" class="stack-form">
+                    <input type="hidden" name="action" value="add_update">
+                    <label>
+                        <span>Service</span>
+                        <input type="text" name="service" placeholder="e.g. Gmail" required>
+                    </label>
+                    <label>
+                        <span>Username</span>
+                        <input type="text" name="username" placeholder="e.g. alice" required>
+                    </label>
+                    <label>
+                        <span>Password label</span>
+                        <input type="text" name="password" placeholder="e.g. p1" required>
+                    </label>
+                    <button type="submit">Save Credential</button>
+                </form>
+            </section>
+
+            <section class="card">
+                <h2>Lookup Password</h2>
+                <form method="post" class="stack-form">
+                    <input type="hidden" name="action" value="lookup">
+                    <label>
+                        <span>Service</span>
+                        <input type="text" name="lookup_service" placeholder="e.g. GitHub" required>
+                    </label>
+                    <label>
+                        <span>Username</span>
+                        <input type="text" name="lookup_username" placeholder="e.g. alice" required>
+                    </label>
+                    <button type="submit">Look Up f(service, username)</button>
+                </form>
+
+                {% if lookup_result %}
+                <div class="result-box">
+                    <h3>Lookup Result</h3>
+                    <p><strong>Input:</strong> ({{ lookup_result.service }}, {{ lookup_result.username }})</p>
+                    {% if lookup_result.password %}
+                    <p><strong>Output:</strong> {{ lookup_result.password }}</p>
+                    {% else %}
+                    <p>No credential is stored for that ordered pair.</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </section>
+        </section>
+
+        <section class="grid stats-grid">
+            <article class="card stat-card">
+                <h2>|A|</h2>
+                <p class="stat-value">{{ stats.domain_size }}</p>
+                <p class="stat-label">Stored account keys</p>
+            </article>
+            <article class="card stat-card">
+                <h2>|f(A)|</h2>
+                <p class="stat-value">{{ stats.image_size }}</p>
+                <p class="stat-label">Distinct passwords in the image</p>
+            </article>
+            <article class="card stat-card">
+                <h2>Injective</h2>
+                <p class="stat-value {{ 'ok' if stats.injective else 'warn' }}">{{ stats.injective }}</p>
+                <p class="stat-label">True exactly when |A| = |f(A)| for this finite demo</p>
+            </article>
+        </section>
+
+        <section class="grid two-up">
+            <section class="card">
+                <h2>Reused Passwords</h2>
+                {% if reused_passwords %}
+                <ul class="collision-list">
+                    {% for password, accounts in reused_passwords.items() %}
+                    <li>
+                        <strong>{{ password }}</strong>
+                        <span class="math-note">has preimage size {{ accounts|length }}</span>
+                        <ul>
+                            {% for service, username in accounts %}
+                            <li>({{ service }}, {{ username }})</li>
+                            {% endfor %}
+                        </ul>
+                    </li>
+                    {% endfor %}
+                </ul>
+                {% else %}
+                <p>No reused passwords are present, so the current mapping is injective.</p>
+                {% endif %}
+            </section>
+
+            <section class="card">
+                <h2>Breach Lookup</h2>
+                <form method="post" class="stack-form">
+                    <input type="hidden" name="action" value="breach">
+                    <label>
+                        <span>Password value p</span>
+                        <input type="text" name="breach_password" placeholder="e.g. p1" required>
+                    </label>
+                    <button type="submit">Compute f<sup>-1</sup>({p})</button>
+                </form>
+
+                {% if breach_result %}
+                <div class="result-box">
+                    <h3>Breach Result for {{ breach_result.password }}</h3>
+                    {% if breach_result.preimage %}
+                    <p><strong>Preimage</strong> f<sup>-1</sup>({p}):</p>
+                    <ul>
+                        {% for service, username in breach_result.preimage %}
+                        <li>({{ service }}, {{ username }})</li>
+                        {% endfor %}
+                    </ul>
+                    {% else %}
+                    <p>The preimage is empty. This password is not currently in the image.</p>
+                    {% endif %}
+
+                    {% if breach_result.inverse_account %}
+                    <p><strong>True inverse exists for this input:</strong> yes</p>
+                    <p>\(f^{-1}(p) = ({{ breach_result.inverse_account[0] }}, {{ breach_result.inverse_account[1] }})\)</p>
+                    {% else %}
+                    <p><strong>True inverse exists for this input:</strong> no</p>
+                    <p class="math-note">{{ breach_result.inverse_error }}</p>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </section>
+        </section>
+
+        <section class="card">
+            <h2>Current Direct Map</h2>
+            {% if credentials %}
+            <table>
+                <thead>
+                    <tr>
+                        <th>Service</th>
+                        <th>Username</th>
+                        <th>Password</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for service, username, password in credentials %}
+                    <tr>
+                        <td>{{ service }}</td>
+                        <td>{{ username }}</td>
+                        <td>{{ password }}</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+            {% else %}
+            <p>No credentials are loaded yet.</p>
+            {% endif %}
+        </section>
+
+        <section class="card controls">
+            <h2>Demo Controls</h2>
+            <div class="button-row">
+                <form method="post">
+                    <input type="hidden" name="action" value="sample">
+                    <button type="submit">Load Sample Dataset</button>
+                </form>
+                <form method="post">
+                    <input type="hidden" name="action" value="reset">
+                    <button type="submit" class="secondary">Reset Demo</button>
+                </form>
+            </div>
+        </section>
+    </main>
+</body>
+</html>
