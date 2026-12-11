@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Password Manager Demo</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            margin: 32px;
+            color: #222;
+        }
+
+        .banner {
+            width: 100%;
+            padding: 18px;
+            margin: 16px 0 24px;
+            border: 4px solid #b00020;
+            background: #ffe9e9;
+            color: #7a0014;
+            text-align: center;
+            font-size: 2rem;
+            font-weight: 900;
+            line-height: 1.4;
+            text-transform: uppercase;
+        }
+
+        form {
+            display: grid;
+            gap: 12px;
+            max-width: 480px;
+        }
+
+        input {
+            padding: 10px;
+            font-size: 1rem;
+        }
+
+        button {
+            width: fit-content;
+            padding: 10px 16px;
+            font-size: 1rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .result {
+            margin-top: 24px;
+            padding: 16px;
+            border: 2px solid #0b5ed7;
+            background: #eef4ff;
+            max-width: 900px;
+        }
+
+        .hash-output {
+            margin-top: 8px;
+            padding: 12px;
+            background: #fff;
+            border: 1px solid #c7d7f7;
+            font-family: Consolas, Monaco, monospace;
+            overflow-wrap: anywhere;
+        }
+    </style>
+</head>
+<body>
+    <div class="banner">
+        This is an example of a hash and should never be used on real passwords.
+    </div>
+
+    <h1>Password Manager Demo</h1>
+
+    <form method="POST" action="/save-password">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" required>
+        <button type="submit">Save password</button>
+    </form>
+
+    {% if saved_hash %}
+    <section class="result">
+        <h2>Generated demo hash</h2>
+        <p>The hash below is shown after the user clicks <strong>Save password</strong>.</p>
+        <div class="hash-output">{{ saved_hash }}</div>
+    </section>
+    {% endif %}
+</body>
+</html>
